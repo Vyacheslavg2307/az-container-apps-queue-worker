@@ -1,0 +1,38 @@
+# Local stack: API + worker against the Azurite storage emulator.
+# All services share Azurite's network namespace because
+# "UseDevelopmentStorage=true" always resolves to 127.0.0.1.
+services:
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    command: azurite-queue --queueHost 0.0.0.0 --skipApiVersionCheck --inMemoryPersistence
+    ports:
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "10001"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  api:
+    build: apps/api
+    network_mode: service:azurite
+    depends_on:
+      azurite:
+        condition: service_healthy
+    environment:
+      PORT: "3000"
+      ENVIRONMENT: local
+      AZURE_STORAGE_CONNECTION_STRING: UseDevelopmentStorage=true
+      WORKER_URL: http://127.0.0.1:3001
+
+  worker:
+    build: apps/worker
+    network_mode: service:azurite
+    depends_on:
+      azurite:
+        condition: service_healthy
+    environment:
+      PORT: "3001"
+      ENVIRONMENT: local
+      AZURE_STORAGE_CONNECTION_STRING: UseDevelopmentStorage=true
+      POLL_INTERVAL_MS: "1000"

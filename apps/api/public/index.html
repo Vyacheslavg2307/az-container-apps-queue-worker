@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Container Apps Platform</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --border: #e2e4e9;
+    --text: #1b1d23;
+    --text-dim: #62666f;
+    --accent: #3457d5;
+    --ok: #1a8a5f;
+    --ok-bg: #e8f7f0;
+    --warn: #b45309;
+    --warn-bg: #fef3e2;
+    --err: #c0392b;
+    --err-bg: #fdecea;
+    --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --surface: #171a21;
+      --border: #2a2e38;
+      --text: #e9eaed;
+      --text-dim: #9195a1;
+      --accent: #7c9bff;
+      --ok: #3ecf8e;
+      --ok-bg: #123a2c;
+      --warn: #e0a458;
+      --warn-bg: #3a2c12;
+      --err: #ef6a5f;
+      --err-bg: #3a1512;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    padding: 28px 24px 20px;
+    max-width: 980px;
+    margin: 0 auto;
+  }
+  header h1 { margin: 0 0 4px; font-size: 20px; font-weight: 650; }
+  header p { margin: 0; color: var(--text-dim); font-size: 13.5px; }
+  main { max-width: 980px; margin: 0 auto; padding: 0 24px 48px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .card .label {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+  .card .value { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .card .sub { font-size: 12.5px; color: var(--text-dim); margin-top: 4px; }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg); }
+  .dot.warn { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-bg); }
+  .dot.err { background: var(--err); box-shadow: 0 0 0 3px var(--err-bg); }
+  .dot.pending { background: var(--text-dim); }
+
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  section h2 { margin: 0 0 14px; font-size: 14px; font-weight: 650; }
+
+  form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+  label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+  select, input, textarea {
+    font: inherit;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    padding: 8px 10px;
+  }
+  select { min-width: 160px; }
+  textarea { width: 100%; min-height: 64px; font-family: var(--mono); font-size: 12.5px; resize: vertical; }
+  .field { flex: 1 1 220px; }
+  .field.grow { flex-basis: 100%; }
+  button {
+    font: inherit;
+    font-weight: 600;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 9px 18px;
+    cursor: pointer;
+    align-self: flex-end;
+  }
+  button:hover { filter: brightness(1.08); }
+  button:disabled { opacity: 0.55; cursor: default; }
+
+  .log {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 6px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+  .log-entry {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .log-entry.err { border-color: var(--err); background: var(--err-bg); color: var(--err); }
+  .log-entry .time { color: var(--text-dim); white-space: nowrap; }
+
+  footer {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 24px 32px;
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Container Apps Platform</h1>
+  <p id="subtitle">Loading&hellip;</p>
+</header>
+
+<main>
+  <div class="grid" id="statusGrid">
+    <div class="card"><div class="label">API</div><div class="value"><span class="dot pending"></span>&nbsp;checking&hellip;</div></div>
+    <div class="card"><div class="label">Queue</div><div class="value"><span class="dot pending"></span>&nbsp;checking&hellip;</div></div>
+    <div class="card"><div class="label">Key Vault</div><div class="value"><span class="dot pending"></span>&nbsp;checking&hellip;</div></div>
+    <div class="card"><div class="label">Worker</div><div class="value"><span class="dot pending"></span>&nbsp;checking&hellip;</div></div>
+  </div>
+
+  <section>
+    <h2>Submit a job</h2>
+    <form id="jobForm">
+      <div class="field">
+        <label for="task">Task</label>
+        <select id="task" name="task">
+          <option value="process-data">process-data</option>
+          <option value="send-notification">send-notification</option>
+          <option value="generate-report">generate-report</option>
+          <option value="custom">custom</option>
+        </select>
+      </div>
+      <div class="field grow">
+        <label for="payload">Payload (JSON)</label>
+        <textarea id="payload" name="payload">{"id": 123}</textarea>
+      </div>
+      <button type="submit" id="submitBtn">Enqueue job</button>
+    </form>
+    <div class="log" id="log"></div>
+  </section>
+</main>
+
+<footer id="footer">&nbsp;</footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  function setCard(index, state, primary, sub) {
+    const card = document.querySelectorAll('#statusGrid .card')[index];
+    const dot = document.createElement('span');
+    dot.className = 'dot ' + state;
+    card.querySelector('.value').replaceChildren(dot, '\u00a0' + primary);
+    let subEl = card.querySelector('.sub');
+    if (!subEl) {
+      subEl = document.createElement('div');
+      subEl.className = 'sub';
+      card.appendChild(subEl);
+    }
+    subEl.textContent = sub || '';
+  }
+
+  async function refresh() {
+    try {
+      const res = await fetch('/health', { cache: 'no-store' });
+      const data = await res.json();
+
+      setCard(0, res.ok ? 'ok' : 'err', res.ok ? 'healthy' : 'unhealthy', 'HTTP ' + res.status);
+      setCard(1, data.checks?.queue === 'connected' ? 'ok' : 'warn', data.checks?.queue || 'unknown', '');
+      setCard(2, data.checks?.keyVault === 'connected' ? 'ok' : 'warn', data.checks?.keyVault || 'unknown', '');
+
+      $('footer').textContent = 'Last checked ' + new Date().toLocaleTimeString();
+    } catch (e) {
+      setCard(0, 'err', 'unreachable', String(e));
+    }
+
+    try {
+      const res = await fetch('/worker/status', { cache: 'no-store' });
+      const data = await res.json();
+      setCard(3, res.ok ? 'ok' : 'err', data.status || 'unknown', 'processed: ' + (data.processedCount ?? '—'));
+    } catch (e) {
+      setCard(3, 'err', 'unreachable', '');
+    }
+  }
+
+  function logEntry(text, isErr) {
+    const el = document.createElement('div');
+    el.className = 'log-entry' + (isErr ? ' err' : '');
+    const message = document.createElement('span');
+    message.textContent = text;
+    const time = document.createElement('span');
+    time.className = 'time';
+    time.textContent = new Date().toLocaleTimeString();
+    el.append(message, time);
+    $('log').prepend(el);
+    while ($('log').children.length > 12) $('log').removeChild($('log').lastChild);
+  }
+
+  $('jobForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('submitBtn');
+    btn.disabled = true;
+    try {
+      let payload = {};
+      try {
+        payload = JSON.parse($('payload').value || '{}');
+      } catch {
+        logEntry('Invalid JSON payload', true);
+        btn.disabled = false;
+        return;
+      }
+      const res = await fetch('/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task: $('task').value, payload }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        logEntry('queued ' + data.jobId + ' (' + data.task + ')', false);
+      } else {
+        logEntry('failed: ' + (data.error || res.status), true);
+      }
+    } catch (err) {
+      logEntry('request failed: ' + err, true);
+    } finally {
+      btn.disabled = false;
+      refresh();
+    }
+  });
+
+  (async () => {
+    try {
+      const res = await fetch('/api/info', { cache: 'no-store' });
+      const data = await res.json();
+      $('subtitle').textContent =
+        'environment: ' + data.environment + ' · v' + data.version + ' · uptime ' + data.uptime_seconds + 's';
+    } catch {
+      $('subtitle').textContent = '';
+    }
+  })();
+
+  refresh();
+  setInterval(refresh, 5000);
+</script>
+</body>
+</html>

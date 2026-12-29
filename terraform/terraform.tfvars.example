@@ -1,0 +1,35 @@
+# Copy to terraform.tfvars and replace the placeholders.
+
+environment         = "dev"
+owner               = "example-team"
+location            = "northeurope"
+resource_group_name = "rg-dev-container-apps"
+
+# A domain you own; custom_domain_name must be a subdomain of dns_zone_name.
+custom_domain_name           = "api.example.com"
+dns_zone_name                = "example.com"
+dns_zone_resource_group_name = "rg-dev-dns"
+
+# Set to true after `az containerapp hostname add` (see README, Custom domain).
+enable_managed_certificate = false
+
+# Images pushed by scripts/build-and-push.sh
+api_image    = "api:latest"
+worker_image = "worker:latest"
+
+# API
+api_cpu          = 0.25
+api_memory       = "0.5Gi"
+api_min_replicas = 1
+api_max_replicas = 10
+
+# Worker
+worker_cpu             = 0.25
+worker_memory          = "0.5Gi"
+worker_min_replicas    = 1
+worker_max_replicas    = 20
+queue_length_threshold = 10
+
+tags = {
+  Project = "ContainerApps"
+}
